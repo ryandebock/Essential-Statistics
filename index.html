@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Essential Statistics — Gaming & Probability</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --accent: #5b8cff;
+    --accent2: #ff6b6b;
+    --green: #4ecb8d;
+    --amber: #f5c842;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    min-height: 100vh;
+  }
+
+  /* ── Grid background ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(91,140,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,140,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .page-wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  /* ── Header ── */
+  header { margin-bottom: 2.5rem; border-bottom: 1px solid var(--border2); padding-bottom: 1.5rem; }
+  .header-tag { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  header h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 600; line-height: 1.2; margin-bottom: 0.4rem; }
+  header p { color: var(--muted); font-size: 14px; }
+
+  /* ── Nav tabs ── */
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.75rem; flex-wrap: wrap; }
+  .tab {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+    padding: 7px 16px; border-radius: 4px; border: 1px solid var(--border2);
+    background: transparent; color: var(--muted); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ── Panel ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1rem;
+  }
+
+  /* ── Dice ── */
+  .roll-controls { display: flex; align-items: center; gap: 12px; margin-bottom: 1.2rem; flex-wrap: wrap; }
+  .btn-roll {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em;
+    padding: 10px 22px; border-radius: 6px;
+    background: var(--accent); border: none; color: #fff; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn-roll:hover { opacity: 0.85; }
+  .btn-roll:active { transform: scale(0.97); }
+  .roll-note { font-size: 12px; color: var(--muted); }
+
+  .dice-grid {
+    display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 1.4rem;
+  }
+  .die {
+    width: 36px; height: 36px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 14px; font-weight: 700;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--muted);
+    transition: all 0.25s;
+  }
+  .die.even { background: rgba(91,140,255,0.15); border-color: rgba(91,140,255,0.5); color: #7faaff; }
+  .die.odd  { background: rgba(255,107,107,0.12); border-color: rgba(255,107,107,0.4); color: #ff8f8f; }
+  .die.rolling { animation: dieFlip 0.25s ease; }
+  @keyframes dieFlip {
+    0%   { transform: rotateY(0deg); opacity: 0.3; }
+    50%  { transform: rotateY(90deg); opacity: 0.6; }
+    100% { transform: rotateY(0deg); opacity: 1; }
+  }
+
+  /* ── Probability table ── */
+  .prob-table-wrap { overflow-x: auto; margin-bottom: 0.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--surface2); }
+  th {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em;
+    padding: 10px 12px; text-align: center;
+    border: 1px solid var(--border); color: var(--muted);
+  }
+  td { padding: 9px 12px; text-align: center; border: 1px solid var(--border); }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+  .td-outcome { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+  .td-prob { font-family: var(--mono); color: var(--green); }
+  .td-theor { font-family: var(--mono); color: var(--muted); }
+
+  /* ── Bar chart (custom) ── */
+  .bar-section { margin-top: 1rem; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+  .bar-label { font-family: var(--mono); font-size: 12px; width: 16px; text-align: right; color: var(--muted); }
+  .bar-track { flex: 1; background: var(--surface2); border-radius: 3px; height: 18px; overflow: hidden; position: relative; }
+  .bar-exp { height: 100%; border-radius: 3px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .bar-theor-mark {
+    position: absolute; top: 0; bottom: 0; width: 2px;
+    background: rgba(255,255,255,0.25); border-radius: 1px;
+    left: 16.67%;
+  }
+  .bar-pct { font-family: var(--mono); font-size: 11px; width: 42px; color: var(--muted); }
+  .bar-legend { display: flex; gap: 16px; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .bar-legend span { display: flex; align-items: center; gap: 5px; }
+  .swatch { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+
+  /* ── Q&A blocks ── */
+  .qa-block { margin-bottom: 1.1rem; }
+  .qa-q {
+    font-family: var(--mono); font-size: 12px; color: var(--accent);
+    letter-spacing: 0.04em; margin-bottom: 0.35rem;
+  }
+  .qa-a { font-size: 14px; color: var(--muted); line-height: 1.7; }
+  .qa-a .hi { color: var(--green); font-weight: 500; font-family: var(--mono); }
+  .qa-a .hi2 { color: var(--amber); font-weight: 500; font-family: var(--mono); }
+  .qa-a .hl { color: var(--text); font-weight: 500; }
+  .formula-block {
+    background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px;
+    padding: 10px 14px; margin: 8px 0;
+    font-family: var(--mono); font-size: 12px; color: var(--accent2);
+    line-height: 1.8;
+  }
+  .excel-block {
+    background: rgba(78,203,141,0.08); border: 1px solid rgba(78,203,141,0.25);
+    border-radius: 6px; padding: 8px 14px; margin: 6px 0;
+    font-family: var(--mono); font-size: 12px; color: var(--green);
+  }
+  .excel-block::before { content: '📊 Excel: '; color: var(--muted); }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+  /* ── Metric pills ── */
+  .metric-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .metric {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 0.75rem 1rem; min-width: 130px; flex: 1;
+  }
+  .metric-label { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+  .metric-value { font-size: 1.4rem; font-weight: 600; }
+  .metric-value.blue { color: var(--accent); }
+  .metric-value.green { color: var(--green); }
+  .metric-value.amber { color: var(--amber); }
+  .metric-value.red { color: var(--accent2); }
+
+  /* ── Property list ── */
+  .prop-list { list-style: none; padding: 0; }
+  .prop-list li {
+    display: flex; gap: 12px; padding: 8px 0;
+    border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .prop-list li:last-child { border-bottom: none; }
+  .prop-num {
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    background: rgba(91,140,255,0.12); border-radius: 4px;
+    padding: 2px 8px; height: fit-content; margin-top: 2px; white-space: nowrap;
+  }
+  .prop-text { color: var(--muted); line-height: 1.6; }
+  .prop-text strong { color: var(--text); font-weight: 500; }
+
+  /* ── Canvas charts ── */
+  .chart-wrap { position: relative; width: 100%; margin-top: 1rem; }
+
+  /* ── Normal curve legend ── */
+  .curve-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .curve-legend span { display: flex; align-items: center; gap: 6px; }
+  .cswatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+
+  /* ── Footer ── */
+  footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <header>
+    <div class="header-tag">Essential Statistics — Module 4 Assignment </div>
+    <div class="header-tag">Rasmussen University &mdash; Professor Margaret Roman</div>
+    <div class="header-tag">Created By Ryan DeBock &mdash; May 3rd, 2026</div>
+    <h1>Gaming &amp; Probability</h1>
+    <p>Interactive simulation covering discrete and continuous probability distributions.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('p1',this)">Part 1 — Data Table</button>
+    <button class="tab" onclick="showTab('p2',this)">Part 2 — Discrete Distribution</button>
+    <button class="tab" onclick="showTab('p3',this)">Part 3 — Continuous Distribution</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PART 1
+  ══════════════════════════════════════════════ -->
+  <div id="p1" class="panel active">
+    <div class="card">
+      <div class="card-title">Step 1 — Roll the dice</div>
+      <div class="roll-controls">
+        <button class="btn-roll" onclick="reroll()">&#9654; Roll 25 dice</button>
+        <span class="roll-note">Blue = even &nbsp;|&nbsp; Red = odd &nbsp;|&nbsp; White tick = theoretical 1/6 (16.7%)</span>
+      </div>
+      <div class="dice-grid" id="diceGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Experimental probability distribution table</div>
+      <div class="prob-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Row</th>
+              <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:left;color:var(--muted);font-family:var(--mono);font-size:11px;">x (outcome)</td>
+              <td class="td-outcome">1</td><td class="td-outcome">2</td>
+              <td class="td-outcome">3</td><td class="td-outcome">4</td>
+              <td class="td-outcome">5</td><td class="td-outcome">6</td>
+            </tr>
+            <tr>
+              <td style="text-align:left;color:var(--muted);font-family:var(--mono);font-size:11px;">Count</td>
+              <td id="c1">—</td><td id="c2">—</td><td id="c3">—</td>
+              <td id="c4">—</td><td id="c5">—</td><td id="c6">—</td>
+            </tr>
+            <tr>
+              <td style="text-align:left;color:var(--muted);font-family:var(--mono);font-size:11px;">P(x) = count/25</td>
+              <td class="td-prob" id="p1c">—</td><td class="td-prob" id="p2c">—</td>
+              <td class="td-prob" id="p3c">—</td><td class="td-prob" id="p4c">—</td>
+              <td class="td-prob" id="p5c">—</td><td class="td-prob" id="p6c">—</td>
+            </tr>
+            <tr>
+              <td style="text-align:left;color:var(--muted);font-family:var(--mono);font-size:11px;">Theoretical P(x)</td>
+              <td class="td-theor">0.167</td><td class="td-theor">0.167</td>
+              <td class="td-theor">0.167</td><td class="td-theor">0.167</td>
+              <td class="td-theor">0.167</td><td class="td-theor">0.167</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bar-section" id="barSection"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PART 2
+  ══════════════════════════════════════════════ -->
+  <div id="p2" class="panel">
+
+    <div class="card">
+      <div class="card-title">Q1 — Expected value E(x)</div>
+      <div class="qa-block">
+        <div class="qa-q">Formula: E(x) = Σ [ x · P(x) ]</div>
+        <div class="formula-block" id="evFormula">Roll dice first →</div>
+        <div class="excel-block">=SUMPRODUCT({1,2,3,4,5,6}, {P1,P2,P3,P4,P5,P6})</div>
+        <div class="qa-a" id="evResult"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Q2 — Probability of rolling an even number</div>
+      <div class="qa-block">
+        <div class="qa-q">P(even) = P(2) + P(4) + P(6)</div>
+        <div class="formula-block" id="evenFormula">Roll dice first →</div>
+        <div class="excel-block">=P2+P4+P6 &nbsp; (sum of your even cells)</div>
+        <div class="qa-a" id="evenResult"></div>
+      </div>
+      <hr class="divider">
+      <div class="qa-block">
+        <div class="qa-q">Comparison to theoretical P(even) = 0.5</div>
+        <div class="qa-a" id="evenCompare"></div>
+      </div>
+      <hr class="divider">
+      <div class="qa-block">
+        <div class="qa-q">Why is there a difference?</div>
+        <div class="qa-a">
+          With only <span class="hl">25 rolls</span>, <span class="hl">sampling variability</span> is expected and normal.
+          The <span class="hl">Law of Large Numbers</span> guarantees that as the number of trials
+          grows toward infinity, the experimental probability converges to the theoretical value
+          of 0.5. With small samples, random fluctuation routinely produces differences of
+          ±10% or more — this does not indicate a biased die or a flawed experiment.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Q3 — Binomial probability distribution (success = even roll)</div>
+
+      <div class="qa-block">
+        <div class="qa-q">How do we know this is binomial? (All 4 properties)</div>
+        <ul class="prop-list">
+          <li><span class="prop-num">01</span><span class="prop-text"><strong>Fixed number of trials:</strong> n = 25 rolls, determined in advance and unchanging.</span></li>
+          <li><span class="prop-num">02</span><span class="prop-text"><strong>Two outcomes only:</strong> each roll is either a success (even: 2, 4, 6) or a failure (odd: 1, 3, 5).</span></li>
+          <li><span class="prop-num">03</span><span class="prop-text"><strong>Constant probability:</strong> the probability of rolling an even number is the same on every roll — the die does not change.</span></li>
+          <li><span class="prop-num">04</span><span class="prop-text"><strong>Independent trials:</strong> the outcome of one roll has zero effect on any subsequent roll.</span></li>
+        </ul>
+      </div>
+
+      <hr class="divider">
+      <div class="qa-block">
+        <div class="qa-q">Parameters</div>
+        <div class="metric-row">
+          <div class="metric"><div class="metric-label">n (trials)</div><div class="metric-value blue">25</div></div>
+          <div class="metric"><div class="metric-label">p (P(even))</div><div class="metric-value green" id="pVal">—</div></div>
+          <div class="metric"><div class="metric-label">q = 1 − p</div><div class="metric-value amber" id="qVal">—</div></div>
+        </div>
+      </div>
+
+      <hr class="divider">
+      <div class="qa-block">
+        <div class="qa-q">P(X = 12) — probability of exactly 12 even rolls</div>
+        <div class="qa-a">Using the binomial PMF: <span class="formula-block" style="display:inline;padding:2px 8px;">P(X=k) = C(n,k) · p^k · q^(n−k)</span></div>
+        <div class="formula-block" id="exact12Formula">Roll dice first →</div>
+        <div class="excel-block" id="exact12Excel"></div>
+        <div class="qa-a"><span class="hl">Result:</span> <span class="hi" id="exact12Result">—</span></div>
+      </div>
+
+      <hr class="divider">
+      <div class="qa-block">
+        <div class="qa-q">P(X ≥ 12) — probability of at least 12 even rolls</div>
+        <div class="qa-a">P(X ≥ 12) = Σ P(X = k) for k = 12, 13, … 25</div>
+        <div class="formula-block" id="atleast12Formula">Roll dice first →</div>
+        <div class="excel-block" id="atleast12Excel"></div>
+        <div class="qa-a"><span class="hl">Result:</span> <span class="hi" id="atleast12Result">—</span></div>
+      </div>
+
+      <hr class="divider">
+      <div class="qa-block">
+        <div class="qa-q">Expected number of even rolls</div>
+        <div class="formula-block" id="binomEvFormula">Roll dice first →</div>
+        <div class="excel-block">=25*p &nbsp; (where p is your experimental P(even))</div>
+        <div class="qa-a"><span class="hl">Result:</span> <span class="hi" id="binomEvResult">—</span></div>
+      </div>
+
+      <div class="chart-wrap" style="height:230px;">
+        <canvas id="binomChart" role="img" aria-label="Binomial distribution histogram for 25 dice rolls, success = even number">Binomial probability distribution showing P(X=k) for k from 0 to 25.</canvas>
+      </div>
+      <div class="curve-legend" style="margin-top:10px;">
+        <span><span class="cswatch" style="background:#5b8cff;"></span>P(X=12) — exact</span>
+        <span><span class="cswatch" style="background:rgba(91,140,255,0.35);"></span>P(X≥12) — at least 12</span>
+        <span><span class="cswatch" style="background:rgba(255,255,255,0.1);"></span>Other outcomes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PART 3
+  ══════════════════════════════════════════════ -->
+  <div id="p3" class="panel">
+
+    <div class="card">
+      <div class="card-title">Setup — Monopoly game duration</div>
+      <div class="metric-row">
+        <div class="metric"><div class="metric-label">Distribution</div><div class="metric-value blue" style="font-size:1rem;">Normal</div></div>
+        <div class="metric"><div class="metric-label">μ (mean)</div><div class="metric-value green">120 min</div></div>
+        <div class="metric"><div class="metric-label">σ (std dev)</div><div class="metric-value amber">30 min</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Q1 — Why is this a continuous distribution?</div>
+      <div class="qa-a">
+        Game duration is a <span class="hl">continuous random variable</span> because it can take
+        <span class="hl">any real number value</span> within a range — for example, 93.7 minutes,
+        or 142.38 minutes. There are infinitely many possible values between any two points, so
+        outcomes cannot be listed in a table.<br><br>
+        This contrasts with <span class="hl">discrete variables</span> like die rolls, which can
+        only produce a countable set of whole-number outcomes (1–6).
+        A continuous probability distribution is described by a <span class="hl">probability density
+        function (PDF)</span> rather than a probability mass function, and probabilities correspond
+        to areas under the curve rather than individual point values.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Q2 — P(game lasts &lt; 45 min)</div>
+      <div class="qa-block">
+        <div class="qa-q">Step 1 — Compute the z-score</div>
+        <div class="formula-block">z = (x − μ) / σ = (45 − 120) / 30 = −75 / 30 = <span style="color:var(--accent2)">−2.50</span></div>
+        <div class="qa-q">Step 2 — Look up the cumulative area</div>
+        <div class="qa-a">z = −2.50 is 2.5 standard deviations <em>below</em> the mean — an extreme low value.</div>
+        <div class="excel-block">=NORM.DIST(45, 120, 30, TRUE)</div>
+        <div class="qa-q" style="margin-top:0.75rem;">Result</div>
+        <div class="metric-row">
+          <div class="metric"><div class="metric-label">P(X &lt; 45)</div><div class="metric-value red">0.0062</div></div>
+          <div class="metric"><div class="metric-label">As a percent</div><div class="metric-value red">0.62%</div></div>
+          <div class="metric"><div class="metric-label">z-score</div><div class="metric-value amber">−2.50</div></div>
+        </div>
+        <div class="qa-a">There is only a <span class="hi2">0.62% chance</span> a game ends in under 45 minutes — extremely unlikely.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Q3 — P(game lasts &gt; 160 min)</div>
+      <div class="qa-block">
+        <div class="qa-q">Step 1 — Compute the z-score</div>
+        <div class="formula-block">z = (x − μ) / σ = (160 − 120) / 30 = 40 / 30 = <span style="color:var(--accent2)">1.333</span></div>
+        <div class="qa-q">Step 2 — Use complement rule</div>
+        <div class="qa-a">NORM.DIST gives us the area to the <em>left</em>, so we subtract from 1.</div>
+        <div class="excel-block">=1 − NORM.DIST(160, 120, 30, TRUE)</div>
+        <div class="qa-q" style="margin-top:0.75rem;">Result</div>
+        <div class="metric-row">
+          <div class="metric"><div class="metric-label">P(X &gt; 160)</div><div class="metric-value blue">0.0912</div></div>
+          <div class="metric"><div class="metric-label">As a percent</div><div class="metric-value blue">9.12%</div></div>
+          <div class="metric"><div class="metric-label">z-score</div><div class="metric-value amber">1.333</div></div>
+        </div>
+        <div class="qa-a">About <span class="hi">1 in 11 games</span> lasts longer than 160 minutes.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Q4 — Z-score for a 105-minute game</div>
+      <div class="qa-block">
+        <div class="formula-block">z = (x − μ) / σ = (105 − 120) / 30 = −15 / 30 = <span style="color:var(--green)">−0.50</span></div>
+        <div class="excel-block">=STANDARDIZE(105, 120, 30)</div>
+        <div class="metric-row" style="margin-top:0.75rem;">
+          <div class="metric"><div class="metric-label">Z-score</div><div class="metric-value green">−0.50</div></div>
+          <div class="metric"><div class="metric-label">Interpretation</div><div class="metric-value" style="font-size:0.9rem;color:var(--muted);">0.5σ below mean</div></div>
+        </div>
+        <div class="qa-a">A 105-minute game is <span class="hl">half a standard deviation below</span> the mean — a very typical, near-average game length.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Normal distribution curve — game duration</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="normalChart" role="img" aria-label="Normal distribution bell curve for Monopoly game duration with shaded regions for key probabilities">Normal distribution curve centered at 120 minutes, shaded regions for P(X less than 45) and P(X greater than 160).</canvas>
+      </div>
+      <div class="curve-legend" style="margin-top:10px;">
+        <span><span class="cswatch" style="background:rgba(255,107,107,0.6);"></span>P(X &lt; 45) = 0.62%</span>
+        <span><span class="cswatch" style="background:rgba(78,203,141,0.4);"></span>Middle region</span>
+        <span><span class="cswatch" style="background:rgba(91,140,255,0.5);"></span>P(X &gt; 160) = 9.12%</span>
+        <span><span class="cswatch" style="background:rgba(245,200,66,0.7);border:1px dashed var(--amber);"></span>x = 105 min (z = −0.50)</span>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Generated for Essential Statistics &mdash; Gaming &amp; Probability &bull;
+    All calculations performed client-side in JavaScript.
+    Cross-reference with Excel formulas shown in each section.
+  </footer>
+</div>
+
+<script>
+/* ───────────────────────────────────────────
+   MATH HELPERS
+─────────────────────────────────────────── */
+function factorial(n) {
+  if (n <= 1) return 1;
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+function comb(n, k) {
+  if (k < 0 || k > n) return 0;
+  return factorial(n) / (factorial(k) * factorial(n - k));
+}
+function binomPMF(n, k, p) {
+  return comb(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
+}
+function erf(x) {
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const sign = x < 0 ? -1 : 1;
+  x = Math.abs(x);
+  const t = 1.0 / (1.0 + p * x);
+  const y = 1.0-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return sign * y;
+}
+function normCDF(x, mu, sigma) {
+  return 0.5*(1+erf((x-mu)/(sigma*Math.sqrt(2))));
+}
+function normPDF(x, mu, sigma) {
+  return Math.exp(-0.5*((x-mu)/sigma)**2)/(sigma*Math.sqrt(2*Math.PI));
+}
+
+/* ───────────────────────────────────────────
+   STATE
+─────────────────────────────────────────── */
+let rolls = [];
+let counts = [0,0,0,0,0,0];
+let binomChartObj = null;
+let normalChartObj = null;
+
+/* ───────────────────────────────────────────
+   TABS
+─────────────────────────────────────────── */
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'p3') renderNormalChart();
+}
+
+/* ───────────────────────────────────────────
+   DICE ROLLING
+─────────────────────────────────────────── */
+function reroll() {
+  rolls = [];
+  counts = [0,0,0,0,0,0];
+  for (let i = 0; i < 25; i++) {
+    const r = Math.floor(Math.random() * 6) + 1;
+    rolls.push(r);
+    counts[r-1]++;
+  }
+  renderDice();
+  renderTable();
+  renderBars();
+  renderPart2();
+}
+
+function renderDice() {
+  const grid = document.getElementById('diceGrid');
+  grid.innerHTML = '';
+  rolls.forEach((r, idx) => {
+    const d = document.createElement('div');
+    d.className = 'die ' + (r % 2 === 0 ? 'even' : 'odd') + ' rolling';
+    d.textContent = r;
+    d.style.animationDelay = (idx * 0.02) + 's';
+    grid.appendChild(d);
+  });
+}
+
+function renderTable() {
+  for (let i = 1; i <= 6; i++) {
+    document.getElementById('c'+i).textContent = counts[i-1];
+    document.getElementById('p'+i+'c').textContent = counts[i-1] + '/25 = ' + (counts[i-1]/25).toFixed(3);
+  }
+}
+
+function renderBars() {
+  const section = document.getElementById('barSection');
+  const maxCount = Math.max(...counts, 1);
+  let html = '<div style="margin-bottom:6px;"><span style="font-family:var(--mono);font-size:11px;color:var(--muted);">Experimental vs Theoretical (white tick = 1/6 = 16.7%)</span></div>';
+  for (let i = 1; i <= 6; i++) {
+    const pct = counts[i-1] / 25;
+    const color = i % 2 === 0 ? '#5b8cff' : '#ff6b6b';
+    const w = (pct / 0.5 * 100).toFixed(1); // scale so 50% fills bar
+    html += `
+      <div class="bar-row">
+        <span class="bar-label">${i}</span>
+        <div class="bar-track">
+          <div class="bar-exp" style="width:${w}%;background:${color};opacity:0.75;"></div>
+          <div class="bar-theor-mark"></div>
+        </div>
+        <span class="bar-pct">${(pct*100).toFixed(1)}%</span>
+      </div>`;
+  }
+  section.innerHTML = html;
+}
+
+/* ───────────────────────────────────────────
+   PART 2
+─────────────────────────────────────────── */
+function renderPart2() {
+  if (rolls.length === 0) return;
+  const n = 25;
+  const evenCount = counts[1] + counts[3] + counts[5];
+  const p = evenCount / 25;
+  const q = 1 - p;
+
+  // Q1 — Expected Value
+  let evTerms = [];
+  let evSum = 0;
+  for (let i = 1; i <= 6; i++) {
+    const pi = counts[i-1] / 25;
+    evTerms.push(`(${i} × ${pi.toFixed(3)})`);
+    evSum += i * pi;
+  }
+  document.getElementById('evFormula').textContent = 'E(x) = ' + evTerms.join(' + ') + '\n     = ' + evSum.toFixed(4);
+  document.getElementById('evResult').innerHTML =
+    `Your experimental expected value is <span class="hi">E(x) = ${evSum.toFixed(4)}</span>. ` +
+    `The theoretical expected value for a fair die is <span class="hi2">3.5</span>. ` +
+    `A difference is normal with only 25 rolls.`;
+
+  // Q2 — P(even)
+  const p2 = counts[1]/25, p4 = counts[3]/25, p6 = counts[5]/25;
+  document.getElementById('evenFormula').textContent =
+    `P(even) = P(2) + P(4) + P(6)\n        = ${p2.toFixed(3)} + ${p4.toFixed(3)} + ${p6.toFixed(3)}\n        = ${p.toFixed(3)}`;
+  document.getElementById('evenResult').innerHTML =
+    `Your experimental P(even) = <span class="hi">${p.toFixed(3)}</span>`;
+
+  const diff = Math.abs(p - 0.5);
+  document.getElementById('evenCompare').innerHTML =
+    `Theoretical P(even) = <span class="hi2">0.500</span> &nbsp;|&nbsp; Experimental = <span class="hi">${p.toFixed(3)}</span><br>
+     Difference = <span class="hl">${diff.toFixed(3)}</span> (${(diff*100).toFixed(1)} percentage points). ` +
+     (diff < 0.1 ? 'Your result is very close to the theoretical value — a good outcome for 25 rolls.' :
+      'A difference of this size is expected with a small sample of 25 rolls.');
+
+  // Q3 — Binomial
+  document.getElementById('pVal').textContent = p.toFixed(4);
+  document.getElementById('qVal').textContent = q.toFixed(4);
+
+  const e12 = binomPMF(n, 12, p);
+  document.getElementById('exact12Formula').textContent =
+    `P(X=12) = C(25,12) × ${p.toFixed(4)}^12 × ${q.toFixed(4)}^13\n` +
+    `        = ${Math.round(comb(25,12)).toLocaleString()} × ${Math.pow(p,12).toExponential(4)} × ${Math.pow(q,13).toExponential(4)}\n` +
+    `        = ${e12.toFixed(6)}`;
+  document.getElementById('exact12Excel').textContent = `=BINOM.DIST(12, 25, ${p.toFixed(4)}, FALSE)`;
+  document.getElementById('exact12Result').textContent = e12.toFixed(6);
+
+  let atLeast = 0;
+  for (let k = 12; k <= 25; k++) atLeast += binomPMF(n, k, p);
+  document.getElementById('atleast12Formula').textContent =
+    `P(X≥12) = P(X=12) + P(X=13) + … + P(X=25)\n        = ${atLeast.toFixed(6)}`;
+  document.getElementById('atleast12Excel').textContent = `=1-BINOM.DIST(11, 25, ${p.toFixed(4)}, TRUE)`;
+  document.getElementById('atleast12Result').textContent = atLeast.toFixed(6);
+
+  const binomEV = n * p;
+  document.getElementById('binomEvFormula').textContent =
+    `E(X) = n × p = 25 × ${p.toFixed(4)} = ${binomEV.toFixed(4)}`;
+  document.getElementById('binomEvResult').textContent = binomEV.toFixed(4) + ' even rolls expected out of 25';
+
+  renderBinomChart(p, n);
+}
+
+function renderBinomChart(p, n) {
+  const labels = Array.from({length: 26}, (_, i) => i);
+  const data = labels.map(k => parseFloat(binomPMF(n, k, p).toFixed(6)));
+  const bg = labels.map(k => {
+    if (k === 12) return '#5b8cff';
+    if (k > 12)  return 'rgba(91,140,255,0.35)';
+    return 'rgba(255,255,255,0.1)';
+  });
+  if (binomChartObj) binomChartObj.destroy();
+  binomChartObj = new Chart(document.getElementById('binomChart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: bg, borderWidth: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => 'P(X=' + ctx.label + ') = ' + ctx.raw.toFixed(5) } }
+      },
+      scales: {
+        x: { ticks: { color: '#7a8099', font: { size: 10 }, autoSkip: false, maxRotation: 0 },
+             grid: { color: 'rgba(255,255,255,0.04)' },
+             title: { display: true, text: 'k (number of even rolls)', color: '#7a8099', font: { size: 11 } } },
+        y: { ticks: { color: '#7a8099', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' },
+             title: { display: true, text: 'P(X = k)', color: '#7a8099', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+/* ───────────────────────────────────────────
+   PART 3 — Normal Chart
+─────────────────────────────────────────── */
+function renderNormalChart() {
+  if (normalChartObj) return; // already rendered
+  const mu = 120, sigma = 30;
+  const xs = [], ys = [], colors = [];
+  for (let x = 30; x <= 220; x++) {
+    xs.push(x);
+    ys.push(parseFloat(normPDF(x, mu, sigma).toFixed(6)));
+    if (x <= 45)       colors.push('rgba(255,107,107,0.65)');
+    else if (x >= 160) colors.push('rgba(91,140,255,0.55)');
+    else if (x === 105) colors.push('rgba(245,200,66,0.9)');
+    else               colors.push('rgba(78,203,141,0.35)');
+  }
+  normalChartObj = new Chart(document.getElementById('normalChart'), {
+    type: 'bar',
+    data: { labels: xs, datasets: [{
+      data: ys, backgroundColor: colors, borderWidth: 0,
+      barPercentage: 1.0, categoryPercentage: 1.0
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: {
+          label: ctx => 'x = ' + ctx.label + ' min, density = ' + ctx.raw.toFixed(5)
+        }}
+      },
+      scales: {
+        x: { ticks: { color: '#7a8099', font: { size: 10 }, autoSkip: true, maxTicksLimit: 12 },
+             grid: { color: 'rgba(255,255,255,0.04)' },
+             title: { display: true, text: 'Game duration (minutes)', color: '#7a8099', font: { size: 11 } } },
+        y: { ticks: { color: '#7a8099', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' },
+             title: { display: true, text: 'Probability density', color: '#7a8099', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+/* ── Boot ── */
+reroll();
+</script>
+</body>
+</html>
